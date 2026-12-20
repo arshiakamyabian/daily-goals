@@ -53,7 +53,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     </div>
     <div class="bar"><i id="xp"></i></div>
     <div class="lv" id="lv">Level 1</div>
-    <nav class="jump"><a href="#day">Today</a><a href="#deadlines" id="dlLink" style="display:none">Deadlines</a><a href="#plan">Weekly plan</a><a href="#month">Month</a><a href="#backup">Backup</a></nav>
+    <nav class="jump"><a href="#day">Today</a><a href="#deadlines" id="dlLink" style="display:none">Deadlines</a><a href="#plan">Weekly plan</a><a href="#month">Month</a><a href="#colors">Colors</a><a href="#backup">Backup</a></nav>
   </div>
 </header>
 
@@ -253,6 +253,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     </div>
     <div class="days" id="days"></div>
     <p class="msum" id="msum"></p>
+  </div>
+</section>
+
+<style>
+.thm h2{font-size:clamp(22px,4vw,28px);margin-bottom:6px}
+.thm p{margin:0 0 12px;color:var(--mute);font-size:17px}
+.sw{display:flex;flex-wrap:wrap;gap:12px}
+.sw button{display:grid;justify-items:center;gap:6px;border:0;background:transparent;font-weight:800;font-size:15px;padding:4px;min-width:64px}
+.sw i{display:block;width:52px;height:52px;border-radius:26px;border:4px solid var(--card);box-shadow:0 0 0 2px var(--line)}
+.sw button[aria-pressed=true] i{box-shadow:0 0 0 4px var(--ink)}
+</style>
+<section class="band thm" id="colors" style="padding-top:0">
+  <div class="wrap card">
+    <h2>Your colors</h2>
+    <p>Pick the color you like. It changes the whole app.</p>
+    <div class="sw" id="sw"></div>
   </div>
 </section>
 
@@ -502,6 +518,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.x){const gs=CMo().goals,i=gs.findIndex(g=>g.id===b.dataset.x);if(i<0)return;undo={g:gs[i],i};gs.splice(i,1);S.edited=true;save();render();toast('Goal deleted',true);return}
   if(b.dataset.tpl){S.name=$('wName').value.trim().slice(0,30);const M={goals:TPL[b.dataset.tpl].map(([n,p,min,days])=>({id:'g'+(S.next++),n,p,due:'',start:key(now),min,days:days.slice()}))};S.months[NOWM]=M;S.started=true;S.edited=true;
     if(M.goals.length)build(M);save();render();if(!M.goals.length){editing=true;render();$('nName').focus()}toast(S.name?'Welcome, '+S.name+'!':'Welcome!');return}
+  if(b.dataset.th){S.theme=b.dataset.th;save();applyTheme();toast('New color: '+THEMES[S.theme][0]);return}
   if(b.dataset.day){sel=parse(b.dataset.day);render();return}
   if(b.dataset.pw!==undefined){pw=+b.dataset.pw;render();return}
   if(b.dataset.bx!==undefined){const M=CMo();M.sched[pw].splice(+b.dataset.bx,1);save();render();toast('Removed from '+WD[pw]);return}
@@ -527,7 +544,7 @@ document.addEventListener('click',e=>{
     case 'showR':$('rest').classList.toggle('show');break;
     case 'doR':{try{const r=migrate(JSON.parse(decodeURIComponent(escape(atob($('codeIn').value.trim())))));if(!r)throw 0;
       if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to replace everything';setTimeout(()=>{b.dataset.sure='';b.textContent='Replace my data with this backup'},5000);break}
-      S=r;save();$('codeIn').value='';$('rest').classList.remove('show');b.dataset.sure='';b.textContent='Replace my data with this backup';render();toast('Backup restored')}catch(x){toast('That code does not look right')}break}
+      S=r;save();$('codeIn').value='';$('rest').classList.remove('show');b.dataset.sure='';b.textContent='Replace my data with this backup';applyTheme();render();toast('Backup restored')}catch(x){toast('That code does not look right')}break}
   }
 });
 document.addEventListener('change',e=>{const el=e.target;
@@ -546,6 +563,11 @@ $('add').addEventListener('submit',e=>{e.preventDefault();const v=$('nName').val
   $('nName').value='';$('nDue').value='';$('nPri').value='2';$('nMin').value='30';newDays=ALL.slice();save();render();toast('Goal added to your list and plan');$('nName').focus()});
 
 {const M=S.months[NOWM];if(M&&M.sched){let ch=false;M.goals.forEach(g=>{if(!ALL.some(w=>(M.sched[w]||[]).some(b=>b.g===g.id))&&g.days.length){syncG(M,g);ch=true}});if(ch)save()}}
+const THEMES={teal:['Teal','#0f7c74','#ff6b4a','#dff2ef'],blue:['Soft blue','#3b78c2','#ff8a3d','#e1ecf9'],purple:['Purple','#7a54c8','#ff6b8a','#ece6fa'],pink:['Pink','#d6336c','#ff8a00','#fde4ee'],orange:['Orange','#cf5f1c','#2f8f83','#fdeadb']};
+const applyTheme=()=>{const t=THEMES[S.theme]||THEMES.teal,r=document.documentElement.style;r.setProperty('--main',t[1]);r.setProperty('--acc',t[2]);r.setProperty('--tl',t[3]);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t[1];
+  $('sw').innerHTML=Object.keys(THEMES).map(k=>`<button data-th="${k}" aria-pressed="${(S.theme||'teal')===k}"><i style="background:${THEMES[k][1]}"></i>${THEMES[k][0]}</button>`).join('')};
+applyTheme();
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({sel:key(sel),view:mkey(view),editing,pw,dn:$('nName').value,dp:$('nPri').value,dd:$('nDue').value,dm:$('nMin').value,nd:newDays}));
 const start=h=>{if(h&&h.sel){sel=parse(h.sel);view=parse(h.view||h.sel.slice(0,7));editing=!!h.editing;if(typeof h.pw==='number')pw=h.pw;if(Array.isArray(h.nd))newDays=h.nd}render();if(h&&h.dn!==undefined){$('nName').value=h.dn;$('nPri').value=h.dp||'2';$('nDue').value=h.dd||'';$('nMin').value=h.dm||'30'}};
