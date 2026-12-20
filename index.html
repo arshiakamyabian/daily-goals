@@ -72,8 +72,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .nav button{width:52px;height:52px;border-radius:26px;border:2px solid var(--line);background:transparent;font-size:26px;font-weight:900}
 .nav button:disabled{opacity:.3}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.it{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:2.5px solid var(--line);background:transparent;border-radius:20px;padding:12px 16px;min-height:72px;font-size:21px;font-weight:800;transition:background .2s,border-color .2s}
-.it .tm{flex:none;width:4.6em;font-size:16px;font-weight:900;color:var(--main);line-height:1.2}
+.it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:2.5px solid var(--line);background:transparent;border-radius:20px;padding:12px 16px;min-height:72px;font-size:21px;font-weight:800;transition:background .2s,border-color .2s}
+.it .tm{flex:none;width:3.6em;font-size:15px;font-weight:900;color:var(--main);line-height:1.2}
+.gi{flex:none;width:36px;height:36px;border-radius:18px;background:var(--tl);color:var(--main);display:grid;place-items:center}
+.gi svg{width:22px;height:22px}
 .it .bx{flex:none;width:38px;height:38px;border-radius:12px;border:3px solid var(--ink);display:grid;place-items:center}
 .it .bx svg{width:24px;height:24px;opacity:0}
 .it .tx{flex:1}
@@ -417,6 +419,24 @@ const endOf=(M,w)=>{const bs=((M.sched||{})[w]||[]).filter(x=>x.t&&gById(M,x.g))
 const syncG=(M,g)=>{if(!M||!M.sched)return;for(const w of ALL){const arr=M.sched[w]=M.sched[w]||[],has=arr.some(b=>b.g===g.id);
   if(g.days.includes(w)&&!has)arr.push({g:g.id,t:g.min?fmt(endOf(M,w)):'',m:g.min});
   else if(!g.days.includes(w)&&has)M.sched[w]=arr.filter(b=>b.g!==g.id)}};
+const IC={walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M11 15l1-5 4 3h3M12 10l-4 2-1 3"/>',
+water:'<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/>',
+book:'<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>',
+moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+pencil:'<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>',
+gym:'<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>',
+talk:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
+music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+cook:'<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h20M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2"/>',
+cup:'<path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2"/>',
+stretch:'<circle cx="12" cy="4" r="2"/><path d="M5 8l7 2 7-2M12 10v5l-3 6M12 15l3 6"/>',
+laptop:'<path d="M5 5h14v10H5zM2 19h20"/>',
+mail:'<path d="M3 6h18v12H3z"/><path d="M3 6l9 7 9-7"/>',
+folder:'<path d="M3 6h6l2 2h10v11H3z"/>',
+heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'};
+const ICK=[[/walk|run|jog|hike/,'walk'],[/water|drink/,'water'],[/english|language|speak|word|turkish|persian|talk/,'talk'],[/santur|music|dj|guitar|piano|sing|instrument|song|mix/,'music'],[/sleep|bed|nap/,'moon'],[/stretch|yoga|meditat|breath/,'stretch'],[/gym|exercise|workout|fitness|sport|swim/,'gym'],[/cook|meal|food|eat|dinner|lunch|breakfast/,'cook'],[/rest|relax|tea|coffee|break|calm/,'cup'],[/project|thesis|graduation|plan/,'folder'],[/email|admin|mail|paper/,'mail'],[/work|focus|computer|code|job|cv/,'laptop'],[/study|exam|review|homework|notes|class|lesson|learn|skill/,'pencil'],[/read|book/,'book'],[/family|friend|call|mom|dad|love|kids/,'heart']];
+const gIcon=n=>{const s=String(n).toLowerCase(),m=ICK.find(([r])=>r.test(s));return '<span class="gi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[m?m[1]:'star']+'</svg></span>'};
 const check='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const chips=(id,days)=>ORDER.map(w=>`<button type="button" data-chip="${id}" data-w="${w}" aria-pressed="${days.includes(w)}">${WD[w].slice(0,2)}</button>`).join('');
 let lastL=-1;
@@ -449,7 +469,7 @@ const render=()=>{
     else $('list').innerHTML=dg.length?dg.map(({g,b})=>{const on=!!done[g.id],p=prio(g,sel),pts=on?done[g.id]:PTS[p];
       const sub=(p===4?'<span class="tag t">Top focus</span>':p===3?'<span class="tag h">High</span>':'<span class="tag">'+PN[p]+'</span>')+(b&&b.m?dur(b.m):g.min&&!b?dur(g.min):'')+(()=>{const q=prog(g);return q?'<span class="pg"><i style="width:'+(q.passed/q.total*100)+'%"></i></span><span class="pgt">'+(q.left<0?'Deadline passed':'Day '+q.passed+' of '+q.total+' · '+q.left+(q.left===1?' day':' days')+' left')+' · done '+q.done+(q.done===1?' day':' days')+'</span>':''})();
       const tm=b?(b.t?b.t+'<br>'+fmt(toM(b.t)+b.m):'Anytime'):'';
-      return `<li><button class="it${on?' on':''}${p===4?' top':''}" data-g="${esc(g.id)}" data-p="${pts}" aria-pressed="${on}">${b?`<span class="tm">${tm}</span>`:''}<span class="bx">${check}</span><span class="tx">${esc(g.n)}<small>${sub}</small></span><span class="pp">+${pts}</span></button></li>`}).join(''):'<li class="empty">Nothing planned for this day. Enjoy it!</li>';
+      return `<li><button class="it${on?' on':''}${p===4?' top':''}" data-g="${esc(g.id)}" data-p="${pts}" aria-pressed="${on}">${b?`<span class="tm">${tm}</span>`:''}<span class="bx">${check}</span>${gIcon(g.n)}<span class="tx">${esc(g.n)}<small>${sub}</small></span><span class="pp">+${pts}</span></button></li>`}).join(''):'<li class="empty">Nothing planned for this day. Enjoy it!</li>';
   }
   $('add').classList.toggle('show',editing&&isT);
   $('edit').textContent=editing?'Done editing':'Edit this month\'s goals';
@@ -460,7 +480,7 @@ const render=()=>{
   const dg=cur.filter(g=>g.due).sort((a,b)=>a.due<b.due?-1:1);
   $('deadlines').style.display=dg.length?'':'none';$('dlLink').style.display=dg.length?'':'none';
   $('dlist').innerHTML=dg.map(g=>{const q=prog(g),e=parse(g.due),pc=q.passed?Math.round(q.done/q.passed*100):0;
-    return `<div class="dlc${q.left>=0&&q.left<=FOCUS_DAYS?' soon':''}"><div class="top"><b>${esc(g.n)}</b><span class="left">${q.left<0?'Done':q.left}<small>${q.left<0?' · finished '+MON[e.getMonth()].slice(0,3)+' '+e.getDate():(q.left===1?' day left':' days left')+' · until '+MON[e.getMonth()].slice(0,3)+' '+e.getDate()}</small></span></div>
+    return `<div class="dlc${q.left>=0&&q.left<=FOCUS_DAYS?' soon':''}"><div class="top"><b style="display:flex;gap:10px;align-items:center">${gIcon(g.n)}${esc(g.n)}</b><span class="left">${q.left<0?'Done':q.left}<small>${q.left<0?' · finished '+MON[e.getMonth()].slice(0,3)+' '+e.getDate():(q.left===1?' day left':' days left')+' · until '+MON[e.getMonth()].slice(0,3)+' '+e.getDate()}</small></span></div>
     <div class="bars"><div class="row"><span>Time passed</span><span class="pg"><i style="width:${q.passed/q.total*100}%"></i></span><span>${q.passed}/${q.total}</span></div>
     <div class="row"><span>Days done</span><span class="pg p"><i style="width:${q.passed?q.done/q.passed*100:0}%"></i></span><span>${q.done}/${q.passed}</span></div></div>
     <p>${q.passed?'You did it on '+q.done+' of '+q.passed+' days so far ('+pc+'%).':'It starts today.'}${q.left>=0&&q.passed&&pc>=70?' Great pace!':''}</p></div>`}).join('');
@@ -495,7 +515,7 @@ const renderPlan=M=>{
   if(doneM!==null)h+=`<p class="note" style="margin:-4px 0 12px">Done today: ${dur(doneM)} of ${dur(used)} planned.</p>`;
   const all=(M.sched[pw]||[]);
   h+='<ul class="list">'+(bs.length?bs.map(b=>{const g=gById(M,b.g),ix=all.indexOf(b),p=prio(g,now);
-    return `<li class="blk${b.t?'':' any'}"><input type="time" step="300" id="bt-${pw}-${ix}" data-bi="${ix}" data-bf="t" value="${esc(b.t)}" aria-label="Start time for ${esc(g.n)}"><div class="nm">${esc(g.n)}<small>${b.t&&b.m?b.t+' – '+fmt(toM(b.t)+b.m):'Anytime'} · ${PN[p]}</small></div><input type="number" min="0" max="600" step="5" inputmode="numeric" id="bm-${pw}-${ix}" data-bi="${ix}" data-bf="m" value="${b.m}" aria-label="Minutes for ${esc(g.n)}"><button class="del" data-bx="${ix}" aria-label="Remove ${esc(g.n)} from ${WD[pw]}">×</button></li>`}).join(''):'<li class="empty">Nothing planned. Add a task below.</li>')+'</ul>';
+    return `<li class="blk${b.t?'':' any'}"><input type="time" step="300" id="bt-${pw}-${ix}" data-bi="${ix}" data-bf="t" value="${esc(b.t)}" aria-label="Start time for ${esc(g.n)}"><div class="nm" style="display:flex;gap:8px;align-items:center">${gIcon(g.n)}<span>${esc(g.n)}<small>${b.t&&b.m?b.t+' – '+fmt(toM(b.t)+b.m):'Anytime'} · ${PN[p]}</small></span></div><input type="number" min="0" max="600" step="5" inputmode="numeric" id="bm-${pw}-${ix}" data-bi="${ix}" data-bf="m" value="${b.m}" aria-label="Minutes for ${esc(g.n)}"><button class="del" data-bx="${ix}" aria-label="Remove ${esc(g.n)} from ${WD[pw]}">×</button></li>`}).join(''):'<li class="empty">Nothing planned. Add a task below.</li>')+'</ul>';
   const miss=((M.miss||{})[pw]||[]).filter(id=>gById(M,id)&&!bs.some(b=>b.g===id));
   h+=`<div class="miss${miss.length?' show':''}">Didn't fit in ${dur(cap)}: ${miss.map(id=>esc(gById(M,id).n)).join(', ')}. Add it below or raise your max hours.</div>`;
   const opts=M.goals.map(g=>`<option value="${esc(g.id)}">${esc(g.n)}</option>`).join('');
