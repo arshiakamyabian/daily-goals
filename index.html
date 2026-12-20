@@ -49,7 +49,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     </div>
     <div class="bar"><i id="xp"></i></div>
     <div class="lv" id="lv">Level 1</div>
-    <nav class="jump"><a href="#day">Today</a><a href="#plan">Weekly plan</a><a href="#month">Month</a><a href="#backup">Backup</a></nav>
+    <nav class="jump"><a href="#day">Today</a><a href="#deadlines" id="dlLink" style="display:none">Deadlines</a><a href="#plan">Weekly plan</a><a href="#month">Month</a><a href="#backup">Backup</a></nav>
   </div>
 </header>
 
@@ -111,6 +111,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tpl button{border:2px solid var(--line);background:var(--card);border-radius:18px;padding:12px 14px;text-align:left;font-weight:900;font-size:18px;min-height:64px}
 .tpl button small{display:block;font-weight:700;font-size:14px;color:var(--mute)}
 .note{font-size:16px;color:var(--mute);margin:12px 0 0}
+.pg{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}
+.pg i{display:block;height:100%;background:var(--main);border-radius:5px}
+.pgt{display:block;font-size:14px;font-weight:700;color:var(--mute);margin-top:3px}
+.hint{font-size:14px;font-weight:700;color:var(--mute);margin:2px 0 6px}
 </style>
 <main class="band" id="day">
   <div class="wrap card">
@@ -148,8 +152,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <div><label for="nPri">Priority</label><select id="nPri"><option value="3">High</option><option value="2" selected>Medium</option><option value="1">Low</option></select></div>
         <div><label for="nMin">Minutes (0 = anytime)</label><input id="nMin" type="number" min="0" max="600" step="5" value="30" inputmode="numeric"></div>
       </div>
-      <div><label>Days</label><div class="chips" id="nDays"></div></div>
-      <div><label for="nDue">Important date (optional)</label><input id="nDue" type="date"></div>
+      <div><label>Days</label><div class="hint">Green = on. For only some days, tap the days you don't want.</div><div class="chips" id="nDays"></div></div>
+      <div><label for="nDue">Deadline (optional)</label><div class="hint">A finish date for a big goal. You will see your progress, and 2 weeks before it becomes the top focus.</div><input id="nDue" type="date"></div>
       <button class="btn" type="submit">Add goal</button>
     </form>
     <div class="tools">
@@ -158,6 +162,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p class="note" id="note"></p>
   </div>
 </main>
+
+<style>
+.dls h2{font-size:clamp(24px,4vw,30px);margin-bottom:6px}
+.dls .sub{margin:0 0 14px;color:var(--mute);font-size:17px}
+.dlc{border:2.5px solid var(--line);border-radius:20px;padding:14px 16px;display:grid;gap:6px}
+.dlc.soon{border-color:#f0b400;background:var(--hi)}
+.dlc .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.dlc b{font-size:21px;font-weight:900}
+.dlc .left{font-size:clamp(28px,6vw,38px);font-weight:900;color:var(--main);line-height:1}
+.dlc .left small{font-size:16px;font-weight:800;color:var(--mute)}
+.dlc .bars{display:grid;gap:4px}
+.dlc .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:15px;font-weight:800}
+.dlc .row .pg{margin:0;height:14px;border-radius:7px}
+.dlc .row .pg.p i{background:var(--acc)}
+.dlc p{margin:0;font-size:16px}
+</style>
+<section class="band dls" id="deadlines" style="padding-top:0;display:none">
+  <div class="wrap card">
+    <h2>My deadlines</h2>
+    <p class="sub">How far you are with each big goal.</p>
+    <div class="list" id="dlist"></div>
+  </div>
+</section>
 
 <style>
 .plan h2{font-size:clamp(24px,4vw,30px);margin-bottom:6px}
@@ -283,7 +310,7 @@ const NOWM=mkey(now);
 const SEED=()=>({v:3,months:{[NOWM]:{goals:JSON.parse(JSON.stringify(SEED_GOALS))}},d:{},next:SEED_NEXT,edited:false,set:Object.assign({},DEF_SET)});
 let S=SEED(),editing=false,undo=null,sel=new Date(now),view=new Date(now.getFullYear(),now.getMonth(),1),pw=now.getDay(),newDays=ALL.slice();
 
-const fixG=g=>{if(g.min===undefined)g.min=30;if(!Array.isArray(g.days))g.days=ALL.slice();if(g.p===undefined)g.p=2;if(g.due===undefined)g.due='';return g};
+const fixG=g=>{if(g.min===undefined)g.min=30;if(!Array.isArray(g.days))g.days=ALL.slice();if(g.p===undefined)g.p=2;if(g.due===undefined)g.due='';if(g.due&&!g.start)g.start=key(now);return g};
 const migrate=s=>{
   if(!s)return null;
   if(s.months){for(const m in s.months)(s.months[m].goals||[]).forEach(fixG);s.set=Object.assign({},DEF_SET,s.set||{});s.v=3;return s}
@@ -309,6 +336,9 @@ const calc=()=>{
   let st=0;const d=new Date(now);if(dayPct(d)<.8)d.setDate(d.getDate()-1);
   while(dayPct(d)>=.8&&st<3650){st++;d.setDate(d.getDate()-1)}
   return{pts,st}};
+const prog=g=>{if(!g.due)return null;const s=parse(g.start||key(now)),e=parse(g.due),sk=key(s);
+  const total=Math.max(1,Math.round((e-s)/864e5)+1),passed=Math.min(total,Math.max(0,Math.round((now-s)/864e5)+1));
+  let done=0;for(const k in S.d)if(S.d[k][g.id]&&k>=sk&&k<=g.due)done++;return{total,passed,done,left:Math.round((e-now)/864e5)}};
 const daysLeft=g=>Math.round((parse(g.due)-now)/864e5);
 
 const build=M=>{const st=toM(S.set.start)||540,cap=Math.round(S.set.max*60),gap=S.set.gap;M.sched={};M.miss={};
@@ -363,6 +393,10 @@ const motive=()=>{const tip=TIPS[((dayN%TIPS.length)+TIPS.length)%TIPS.length],n
   else{h='Good to see you'+nm+'.';b='You have '+c.pts+' points so far. Every tick today adds to it.'}
   return{h,b,t:tip}};
 const renderMot=()=>{const m=motive();$('mot').innerHTML='<b>'+m.h+'</b><p>'+m.b+'</p>'+(m.t?'<small>Today\'s idea: '+m.t+'</small>':'')};
+const endOf=(M,w)=>{const bs=((M.sched||{})[w]||[]).filter(x=>x.t&&gById(M,x.g));return bs.length?Math.max(...bs.map(x=>toM(x.t)+x.m))+S.set.gap:(toM(S.set.start)||540)};
+const syncG=(M,g)=>{if(!M||!M.sched)return;for(const w of ALL){const arr=M.sched[w]=M.sched[w]||[],has=arr.some(b=>b.g===g.id);
+  if(g.days.includes(w)&&!has)arr.push({g:g.id,t:g.min?fmt(endOf(M,w)):'',m:g.min});
+  else if(!g.days.includes(w)&&has)M.sched[w]=arr.filter(b=>b.g!==g.id)}};
 const check='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const chips=(id,days)=>ORDER.map(w=>`<button type="button" data-chip="${id}" data-w="${w}" aria-pressed="${days.includes(w)}">${WD[w].slice(0,2)}</button>`).join('');
 let lastL=-1;
@@ -387,13 +421,13 @@ const render=()=>{
   $('dlab').textContent=(isT?'Today':WD[sel.getDay()].slice(0,3)+', '+MON[sel.getMonth()].slice(0,3)+' '+sel.getDate());
   $('next').disabled=isT;
   if(editing&&isT){
-    $('list').innerHTML=cur.length?cur.map(g=>{const i=esc(g.id);return `<li class="ed" data-e="${i}"><div><label for="en-${i}">Goal</label><input id="en-${i}" data-f="n" value="${esc(g.n)}" maxlength="50"></div><button class="del" style="align-self:end" data-x="${i}" aria-label="Delete ${esc(g.n)}">×</button><div class="two"><div><label for="ep-${i}">Priority</label><select id="ep-${i}" data-f="p">${[3,2,1].map(p=>`<option value="${p}"${g.p===p?' selected':''}>${PN[p]}</option>`).join('')}</select></div><div><label for="em-${i}">Minutes (0 = anytime)</label><input id="em-${i}" type="number" min="0" max="600" step="5" inputmode="numeric" data-f="min" value="${g.min}"></div></div><div class="full"><label>Days</label><div class="chips">${chips(g.id,g.days)}</div></div><div class="full"><label for="ed-${i}">Important date</label><input id="ed-${i}" type="date" data-f="due" value="${esc(g.due||'')}"></div></li>`}).join(''):'<li class="empty">No goals yet. Add one below.</li>';
+    $('list').innerHTML=cur.length?cur.map(g=>{const i=esc(g.id);return `<li class="ed" data-e="${i}"><div><label for="en-${i}">Goal</label><input id="en-${i}" data-f="n" value="${esc(g.n)}" maxlength="50"></div><button class="del" style="align-self:end" data-x="${i}" aria-label="Delete ${esc(g.n)}">×</button><div class="two"><div><label for="ep-${i}">Priority</label><select id="ep-${i}" data-f="p">${[3,2,1].map(p=>`<option value="${p}"${g.p===p?' selected':''}>${PN[p]}</option>`).join('')}</select></div><div><label for="em-${i}">Minutes (0 = anytime)</label><input id="em-${i}" type="number" min="0" max="600" step="5" inputmode="numeric" data-f="min" value="${g.min}"></div></div><div class="full"><label>Days</label><div class="hint">Green = on. Tap a day to turn it on or off.</div><div class="chips">${chips(g.id,g.days)}</div></div><div class="full"><label for="ed-${i}">Deadline (optional)</label><input id="ed-${i}" type="date" data-f="due" value="${esc(g.due||'')}"></div></li>`}).join(''):'<li class="empty">No goals yet. Add one below.</li>';
     $('nDays').innerHTML=chips('new',newDays);
   }else{
     const dg=dayGoals(sel);
     if(!dg)$('list').innerHTML='<li class="empty">No goals were set for this month.</li>';
     else $('list').innerHTML=dg.length?dg.map(({g,b})=>{const on=!!done[g.id],p=prio(g,sel),pts=on?done[g.id]:PTS[p];
-      const sub=(p===4?'<span class="tag t">Top focus</span>':p===3?'<span class="tag h">High</span>':'<span class="tag">'+PN[p]+'</span>')+(b&&b.m?dur(b.m):g.min&&!b?dur(g.min):'')+(g.due&&p===4?' · '+Math.round((parse(g.due)-sel)/864e5)+' days left':'');
+      const sub=(p===4?'<span class="tag t">Top focus</span>':p===3?'<span class="tag h">High</span>':'<span class="tag">'+PN[p]+'</span>')+(b&&b.m?dur(b.m):g.min&&!b?dur(g.min):'')+(()=>{const q=prog(g);return q?'<span class="pg"><i style="width:'+(q.passed/q.total*100)+'%"></i></span><span class="pgt">'+(q.left<0?'Deadline passed':'Day '+q.passed+' of '+q.total+' · '+q.left+(q.left===1?' day':' days')+' left')+' · done '+q.done+(q.done===1?' day':' days')+'</span>':''})();
       const tm=b?(b.t?b.t+'<br>'+fmt(toM(b.t)+b.m):'Anytime'):'';
       return `<li><button class="it${on?' on':''}${p===4?' top':''}" data-g="${esc(g.id)}" data-p="${pts}" aria-pressed="${on}">${b?`<span class="tm">${tm}</span>`:''}<span class="bx">${check}</span><span class="tx">${esc(g.n)}<small>${sub}</small></span><span class="pp">+${pts}</span></button></li>`}).join(''):'<li class="empty">Nothing planned for this day. Enjoy it!</li>';
   }
@@ -403,6 +437,13 @@ const render=()=>{
   $('note').style.display=S.edited||WELCOME?'none':'';
 
   renderPlan(CM);
+  const dg=cur.filter(g=>g.due).sort((a,b)=>a.due<b.due?-1:1);
+  $('deadlines').style.display=dg.length?'':'none';$('dlLink').style.display=dg.length?'':'none';
+  $('dlist').innerHTML=dg.map(g=>{const q=prog(g),e=parse(g.due),pc=q.passed?Math.round(q.done/q.passed*100):0;
+    return `<div class="dlc${q.left>=0&&q.left<=FOCUS_DAYS?' soon':''}"><div class="top"><b>${esc(g.n)}</b><span class="left">${q.left<0?'Done':q.left}<small>${q.left<0?' · finished '+MON[e.getMonth()].slice(0,3)+' '+e.getDate():(q.left===1?' day left':' days left')+' · until '+MON[e.getMonth()].slice(0,3)+' '+e.getDate()}</small></span></div>
+    <div class="bars"><div class="row"><span>Time passed</span><span class="pg"><i style="width:${q.passed/q.total*100}%"></i></span><span>${q.passed}/${q.total}</span></div>
+    <div class="row"><span>Days done</span><span class="pg p"><i style="width:${q.passed?q.done/q.passed*100:0}%"></i></span><span>${q.done}/${q.passed}</span></div></div>
+    <p>${q.passed?'You did it on '+q.done+' of '+q.passed+' days so far ('+pc+'%).':'It starts today.'}${q.left>=0&&q.passed&&pc>=70?' Great pace!':''}</p></div>`}).join('');
 
   const y=view.getFullYear(),m=view.getMonth(),len=new Date(y,m+1,0).getDate(),vm=mkey(view);
   $('mname').textContent=MON[m]+' '+y;
@@ -414,9 +455,9 @@ const render=()=>{
   for(let i=1;i<=len;i++){const dd=new Date(y,m,i),kk=key(dd),fut=dd>now,pc=dayPct(dd);
     if(!fut&&pc>=.8)full++;for(const id in S.d[kk]||{})mp+=S.d[kk][id];
     const mark=vg.some(g=>g.due===kk);
-    h+=`<button class="d${fut?' fut':''}${mark?' mark':''}${kk===k?' sel':''}${kk===key(now)?' now':''}" data-day="${kk}" ${fut?'disabled':''} aria-label="${MON[m]} ${i}, ${Math.round(pc*100)}% done${mark?', important date':''}"><i style="height:${pc*100}%"></i><b>${i}</b></button>`}
+    h+=`<button class="d${fut?' fut':''}${mark?' mark':''}${kk===k?' sel':''}${kk===key(now)?' now':''}" data-day="${kk}" ${fut?'disabled':''} aria-label="${MON[m]} ${i}, ${Math.round(pc*100)}% done${mark?', deadline':''}"><i style="height:${pc*100}%"></i><b>${i}</b></button>`}
   $('days').innerHTML=h;
-  $('msum').textContent=mp+' points this month · '+full+' strong days (80% or more) · yellow dot = important date';
+  $('msum').textContent=mp+' points this month · '+full+' strong days (80% or more) · yellow dot = deadline';
 };
 
 const renderPlan=M=>{
@@ -453,9 +494,9 @@ document.addEventListener('click',e=>{
     save();render();toast(o[id]?(dayPct(sel)===1?'All done today! +'+p:'+'+p+' points'):'−'+p+' points');return}
   if(b.dataset.chip){const w=+b.dataset.w;
     if(b.dataset.chip==='new'){newDays=newDays.includes(w)?newDays.filter(x=>x!==w):newDays.concat(w);b.setAttribute('aria-pressed',newDays.includes(w));return}
-    const g=gById(CMo(),b.dataset.chip);if(!g)return;g.days=g.days.includes(w)?g.days.filter(x=>x!==w):g.days.concat(w);S.edited=true;save();b.setAttribute('aria-pressed',g.days.includes(w));toast('Saved. Rebuild the plan to use new days.');return}
+    const g=gById(CMo(),b.dataset.chip);if(!g)return;g.days=g.days.includes(w)?g.days.filter(x=>x!==w):g.days.concat(w);syncG(CMo(),g);S.edited=true;save();b.setAttribute('aria-pressed',g.days.includes(w));toast('Saved');return}
   if(b.dataset.x){const gs=CMo().goals,i=gs.findIndex(g=>g.id===b.dataset.x);if(i<0)return;undo={g:gs[i],i};gs.splice(i,1);S.edited=true;save();render();toast('Goal deleted',true);return}
-  if(b.dataset.tpl){S.name=$('wName').value.trim().slice(0,30);const M={goals:TPL[b.dataset.tpl].map(([n,p,min,days])=>({id:'g'+(S.next++),n,p,due:'',min,days:days.slice()}))};S.months[NOWM]=M;S.started=true;S.edited=true;
+  if(b.dataset.tpl){S.name=$('wName').value.trim().slice(0,30);const M={goals:TPL[b.dataset.tpl].map(([n,p,min,days])=>({id:'g'+(S.next++),n,p,due:'',start:key(now),min,days:days.slice()}))};S.months[NOWM]=M;S.started=true;S.edited=true;
     if(M.goals.length)build(M);save();render();if(!M.goals.length){editing=true;render();$('nName').focus()}toast(S.name?'Welcome, '+S.name+'!':'Welcome!');return}
   if(b.dataset.day){sel=parse(b.dataset.day);render();return}
   if(b.dataset.pw!==undefined){pw=+b.dataset.pw;render();return}
@@ -493,13 +534,14 @@ document.addEventListener('change',e=>{const el=e.target;
     if(bl.t&&!bl.m)bl.m=15;save();render();toast('Saved');return}
   const f=el.dataset.f,li=el.closest('[data-e]');if(!f||!li)return;
   const g=gById(CMo(),li.dataset.e);if(!g)return;
-  if(f==='n'){const v=el.value.trim();if(!v){el.value=g.n;return}g.n=v}else if(f==='p')g.p=+el.value;else if(f==='min')g.min=Math.max(0,Math.min(600,parseInt(el.value)||0));else g.due=el.value||'';
-  S.edited=true;save();toast('Saved')});
-$('add').addEventListener('submit',e=>{e.preventDefault();const v=$('nName').value.trim();if(!v)return;
+  if(f==='n'){const v=el.value.trim();if(!v){el.value=g.n;return}g.n=v}else if(f==='p')g.p=+el.value;else if(f==='min')g.min=Math.max(0,Math.min(600,parseInt(el.value)||0));else{g.due=el.value||'';if(g.due&&!g.start)g.start=key(now)}
+  S.edited=true;save();render();toast('Saved')});
+$('add').addEventListener('submit',e=>{e.preventDefault();const v=$('nName').value.trim();if(!v){toast('First type your goal in the "New goal" box');$('nName').focus();return}
   if(!newDays.length){toast('Pick at least one day');return}
-  CMo().goals.push({id:'g'+(S.next++),n:v,p:+$('nPri').value,due:$('nDue').value||'',min:Math.max(0,parseInt($('nMin').value)||0),days:newDays.slice()});S.edited=true;
-  $('nName').value='';$('nDue').value='';$('nPri').value='2';$('nMin').value='30';newDays=ALL.slice();save();render();toast('Goal added. Rebuild the plan to include it.');$('nName').focus()});
+  {const ng={id:'g'+(S.next++),n:v,p:+$('nPri').value,due:$('nDue').value||'',start:key(now),min:Math.max(0,parseInt($('nMin').value)||0),days:newDays.slice()};CMo().goals.push(ng);syncG(CMo(),ng)}S.edited=true;
+  $('nName').value='';$('nDue').value='';$('nPri').value='2';$('nMin').value='30';newDays=ALL.slice();save();render();toast('Goal added to your list and plan');$('nName').focus()});
 
+{const M=S.months[NOWM];if(M&&M.sched){let ch=false;M.goals.forEach(g=>{if(!ALL.some(w=>(M.sched[w]||[]).some(b=>b.g===g.id))&&g.days.length){syncG(M,g);ch=true}});if(ch)save()}}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({sel:key(sel),view:mkey(view),editing,pw,dn:$('nName').value,dp:$('nPri').value,dd:$('nDue').value,dm:$('nMin').value,nd:newDays}));
 const start=h=>{if(h&&h.sel){sel=parse(h.sel);view=parse(h.view||h.sel.slice(0,7));editing=!!h.editing;if(typeof h.pw==='number')pw=h.pw;if(Array.isArray(h.nd))newDays=h.nd}render();if(h&&h.dn!==undefined){$('nName').value=h.dn;$('nPri').value=h.dp||'2';$('nDue').value=h.dd||'';$('nMin').value=h.dm||'30'}};
